@@ -1,0 +1,71 @@
+# Loaded when the controller starts. The sample-app job script is the
+# Jenkinsfile at that moment. Restart Jenkins after editing the Jenkinsfile.
+# API tokens are created once. Reset them by deleting the jenkins_home volume.
+
+jenkins:
+  systemMessage: "Jenkins MCP proof of concept. Published on 127.0.0.1 only."
+  numExecutors: 2
+  mode: NORMAL
+  quietPeriod: 0
+  slaveAgentPort: -1
+  crumbIssuer:
+    standard: {}
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+        - id: "mcp-reader"
+          password: "${MCP_READER_PASSWORD}"
+        - id: "seed-builder"
+          password: "${SEED_BUILDER_PASSWORD}"
+  authorizationStrategy:
+    projectMatrix:
+      entries:
+        - user:
+            name: "admin"
+            permissions:
+              - "Overall/Administer"
+        - user:
+            name: "mcp-reader"
+            permissions:
+              - "Overall/Read"
+        - user:
+            name: "seed-builder"
+            permissions:
+              - "Overall/Read"
+
+jobs:
+  - script: |
+      def pipelineScript = new File("/workspace/sample-app/Jenkinsfile").getText("UTF-8")
+      pipelineJob("sample-app") {
+        description("Fixture pipeline. FAILURE_MODE selects a known result.")
+        quietPeriod(0)
+        properties {
+          authorizationMatrix {
+            inheritanceStrategy {
+              nonInheriting()
+            }
+            entries {
+              user {
+                name("mcp-reader")
+                permissions(["Job/Read"])
+              }
+              user {
+                name("seed-builder")
+                permissions(["Job/Read", "Job/Build"])
+              }
+            }
+          }
+        }
+        parameters {
+          choiceParam("FAILURE_MODE", ["none", "test_failure", "compile_error", "buried_error", "flaky", "missing_config"], "Known failure to reproduce")
+        }
+        definition {
+          cps {
+            script(pipelineScript)
+            sandbox(true)
+          }
+        }
+      }

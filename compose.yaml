@@ -1,0 +1,81 @@
+# Local Jenkins MCP proof of concept.
+# `docker compose up` starts Jenkins only. app, seed, and mcp are profile services.
+
+name: jenkins-mcp-poc
+
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: jenkins/Dockerfile
+    ports:
+      - "127.0.0.1:${JENKINS_HTTP_PORT:-8080}:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./jenkins/casc.yaml:/var/jenkins_casc/casc.yaml:ro
+      - ./sample-app:/workspace/sample-app:ro
+      - ./jenkins/init-tokens.groovy:/usr/share/jenkins/ref/init.groovy.d/init-tokens.groovy:ro
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_casc/casc.yaml
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD in .env}
+      MCP_READER_PASSWORD: ${MCP_READER_PASSWORD:?set MCP_READER_PASSWORD in .env}
+      SEED_BUILDER_PASSWORD: ${SEED_BUILDER_PASSWORD:?set SEED_BUILDER_PASSWORD in .env}
+      MCP_READER_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
+      SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
+      PYTHONDONTWRITEBYTECODE: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
+      start_period: 90s
+
+  app:
+    profiles: ["manual"]
+    build:
+      context: ./app
+    volumes:
+      - ./sample-app:/src:ro
+
+  seed:
+    profiles: ["manual"]
+    image: curlimages/curl:8.11.1
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      SEED_USER: seed-builder
+      SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
+    volumes:
+      - ./jenkins/seed.sh:/seed.sh:ro
+      - ./jenkins/check-reader.sh:/check-reader.sh:ro
+      - ./eval:/eval
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /seed.sh | sh"]
+
+  mcp:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: mcp-server/Dockerfile
+    stdin_open: true
+    tty: false
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USER: mcp-reader
+      JENKINS_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./mcp-server/server.py:/app/server.py:ro
+      - ./mcp-server/jenkins_client.py:/app/jenkins_client.py:ro
+      - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
+      - ./sample-app/scripts/redact.py:/app/redact.py:ro
+
+volumes:
+  jenkins_home:

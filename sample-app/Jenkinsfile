@@ -1,0 +1,81 @@
+// Fixture pipeline. The post section archives facts. It does not call a model.
+pipeline {
+    agent any
+    options {
+        skipDefaultCheckout(true)
+    }
+    environment {
+        SEED_API_TOKEN = ''
+        MCP_READER_API_TOKEN = ''
+        JENKINS_ADMIN_PASSWORD = ''
+        MCP_READER_PASSWORD = ''
+        SEED_BUILDER_PASSWORD = ''
+    }
+    parameters {
+        choice(
+            name: 'FAILURE_MODE',
+            choices: ['none', 'test_failure', 'compile_error', 'buried_error', 'flaky', 'missing_config'],
+            description: 'Known failure to reproduce'
+        )
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                sh '''
+                    set -eu
+                    find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                    cp -a /workspace/sample-app/. .
+                '''
+            }
+        }
+        stage('Prepare') {
+            steps {
+                sh "python3 /workspace/sample-app/scripts/prepare_failure.py --mode '${params.FAILURE_MODE}' --workspace '${WORKSPACE}'"
+            }
+        }
+        stage('Build') {
+            steps {
+                sh '''
+                    set -eu
+                    if [ -f .failure_env ]; then
+                      set -a
+                      . ./.failure_env
+                      set +a
+                    fi
+                    python3 -m compileall -f src
+                '''
+            }
+        }
+        stage('Test') {
+            steps {
+                sh '''
+                    set -eu
+                    if [ -f .failure_env ]; then
+                      set -a
+                      . ./.failure_env
+                      set +a
+                    fi
+                    mkdir -p test-results
+                    python3 -m pytest -s --junitxml=test-results/pytest.xml -q
+                '''
+            }
+        }
+        stage('Package') {
+            steps {
+                sh '''
+                    set -eu
+                    mkdir -p dist
+                    python3 -m zipfile -c dist/sample-app.zip src
+                '''
+                archiveArtifacts artifacts: 'dist/sample-app.zip'
+            }
+        }
+    }
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'test-results/*.xml'
+            sh "python3 /workspace/sample-app/scripts/write_summary.py --build-number '${BUILD_NUMBER}' --result '${currentBuild.currentResult}' --failure-mode '${params.FAILURE_MODE}' --junit '${WORKSPACE}/test-results/pytest.xml' --log '/var/jenkins_home/jobs/sample-app/builds/${BUILD_NUMBER}/log' --output '${WORKSPACE}/build-summary.txt' --workspace '${WORKSPACE}'"
+            archiveArtifacts artifacts: 'build-summary.txt'
+        }
+    }
+}

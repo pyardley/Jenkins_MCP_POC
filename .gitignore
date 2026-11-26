@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+test-results/
+eval/seeded-builds.txt
