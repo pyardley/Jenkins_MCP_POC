@@ -1,0 +1,76 @@
+build: 7
+result: SUCCESS
+failure_mode: none
+runtime_flags: none
+failing_tests:
+- none
+console_tail_lines: 300
+---
+Started by user seed-builder
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/sample-app
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] sh
++ set -eu
++ find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
++ cp -a /workspace/sample-app/. .
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prepare)
+[Pipeline] sh
++ python3 /workspace/sample-app/scripts/prepare_failure.py --mode none --workspace /var/jenkins_home/workspace/sample-app
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ set +a
++ python3 -m compileall -f src
+Listing 'src'...
+Listing 'src/sample_app'...
+Compiling 'src/sample_app/__init__.py'...
+Compiling 'src/sample_app/calculator.py'...
+Compiling 'src/sample_app/config_loader.py'...
+Compiling 'src/sample_app/invoice.py'...
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ set +a
++ mkdir -p test-results
++ python3 -m pytest -s --junitxml=test-results/pytest.xml -q
+....
+- generated xml file: /var/jenkins_home/workspace/sample-app/test-results/pytest.xml -
+4 passed in 0.02s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Package)
+[Pipeline] sh
++ set -eu
++ mkdir -p dist
++ python3 -m zipfile -c dist/sample-app.zip src
+[Pipeline] archiveArtifacts
+Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.

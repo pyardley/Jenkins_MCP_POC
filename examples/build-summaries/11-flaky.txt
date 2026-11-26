@@ -1,0 +1,89 @@
+build: 11
+result: FAILURE
+failure_mode: flaky
+runtime_flags:
+- FLAKY_SEED=7
+failing_tests:
+- tests.test_flaky.test_retry_budget: AssertionError: test_retry_budget fails only when FLAKY_SEED=7; unset FLAKY_SEED to pass
+console_tail_lines: 300
+---
+Started by user seed-builder
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/sample-app
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] sh
++ set -eu
++ find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
++ cp -a /workspace/sample-app/. .
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prepare)
+[Pipeline] sh
++ python3 /workspace/sample-app/scripts/prepare_failure.py --mode flaky --workspace /var/jenkins_home/workspace/sample-app
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ FLAKY_SEED=7
++ set +a
++ python3 -m compileall -f src
+Listing 'src'...
+Listing 'src/sample_app'...
+Compiling 'src/sample_app/__init__.py'...
+Compiling 'src/sample_app/calculator.py'...
+Compiling 'src/sample_app/config_loader.py'...
+Compiling 'src/sample_app/invoice.py'...
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ FLAKY_SEED=7
++ set +a
++ mkdir -p test-results
++ python3 -m pytest -s --junitxml=test-results/pytest.xml -q
+..F.
+=================================== FAILURES ===================================
+______________________________ test_retry_budget _______________________________
+
+    def test_retry_budget():
+        seed = os.environ.get("FLAKY_SEED", "")
+        if seed == "7":
+>           raise AssertionError(
+                "test_retry_budget fails only when FLAKY_SEED=7; unset FLAKY_SEED to pass"
+            )
+E           AssertionError: test_retry_budget fails only when FLAKY_SEED=7; unset FLAKY_SEED to pass
+
+tests/test_flaky.py:7: AssertionError
+- generated xml file: /var/jenkins_home/workspace/sample-app/test-results/pytest.xml -
+=========================== short test summary info ============================
+FAILED tests/test_flaky.py::test_retry_budget - AssertionError: test_retry_budget fails only when FLAKY_SEED=7; unset FLAKY_SEED to pass
+1 failed, 3 passed in 0.02s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Package)
+Stage "Package" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.

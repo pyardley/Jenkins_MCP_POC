@@ -1,0 +1,96 @@
+build: 12
+result: FAILURE
+failure_mode: missing_config
+runtime_flags: none
+failing_tests:
+- tests.test_config.test_settings_load: FileNotFoundError: missing config: config/settings.toml is absent and APP_CONFIG_PATH is not set
+console_tail_lines: 300
+---
+Started by user seed-builder
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/sample-app
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] sh
++ set -eu
++ find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
++ cp -a /workspace/sample-app/. .
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prepare)
+[Pipeline] sh
++ python3 /workspace/sample-app/scripts/prepare_failure.py --mode missing_config --workspace /var/jenkins_home/workspace/sample-app
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ set +a
++ python3 -m compileall -f src
+Listing 'src'...
+Listing 'src/sample_app'...
+Compiling 'src/sample_app/__init__.py'...
+Compiling 'src/sample_app/calculator.py'...
+Compiling 'src/sample_app/config_loader.py'...
+Compiling 'src/sample_app/invoice.py'...
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Test)
+[Pipeline] sh
++ set -eu
++ [ -f .failure_env ]
++ set -a
++ . ./.failure_env
++ set +a
++ mkdir -p test-results
++ python3 -m pytest -s --junitxml=test-results/pytest.xml -q
+.startup debug credential=[REDACTED]
+F..
+=================================== FAILURES ===================================
+______________________________ test_settings_load ______________________________
+
+    def test_settings_load():
+>       loaded = load_settings()
+
+tests/test_config.py:5: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = None
+
+    def load_settings(path=None):
+        location = path or os.environ.get("APP_CONFIG_PATH") or "config/settings.toml"
+        if not os.path.isfile(location):
+            print("startup debug credential=" + DECOY)
+>           raise FileNotFoundError(
+                "missing config: config/settings.toml is absent and APP_CONFIG_PATH is not set"
+            )
+E           FileNotFoundError: missing config: config/settings.toml is absent and APP_CONFIG_PATH is not set
+
+src/sample_app/config_loader.py:10: FileNotFoundError
+- generated xml file: /var/jenkins_home/workspace/sample-app/test-results/pytest.xml -
+=========================== short test summary info ============================
+FAILED tests/test_config.py::test_settings_load - FileNotFoundError: missing config: config/settings.toml is absent and APP_CONFIG_PATH is not set
+1 failed, 3 passed in 0.02s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Package)
+Stage "Package" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.
