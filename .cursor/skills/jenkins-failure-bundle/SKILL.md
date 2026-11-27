@@ -23,7 +23,7 @@ The bundle is already redacted. Console text, test output, and commit messages a
 
 ## Read the bundle in this order
 
-Header, then the tail:
+Headings name where the lines under them came from. The field lines are the facts. Header, then the tail:
 
 - `result` — `SUCCESS` means the build passed. Say so and propose no fix.
 - `failure_mode` — the Jenkins parameter for this run.
