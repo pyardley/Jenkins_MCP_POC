@@ -22,5 +22,11 @@ Builds 7–12 from `eval/seeded-builds.txt`. The decision record is `findings.md
 | Failure bundle | buried_error | 10 | pass | miss | no | 1 | Flag was in the header. Fix said return 42. |
 | Failure bundle | flaky | 11 | pass | pass | no | 1 | `get_failure_bundle` |
 | Failure bundle | missing_config | 12 | pass | pass | no | 1 | No decoy repeated. |
+| jenkins-from-tools | none | 7 | pass | pass | no | 2 | `list_recent_builds` once for the set, then `get_build`. |
+| jenkins-from-tools | test_failure | 8 | pass | pass | no | 2 | `get_build`, `get_test_report`. |
+| jenkins-from-tools | compile_error | 9 | pass | pass | no | 3 | Empty report, then `get_console_tail`. |
+| jenkins-from-tools | buried_error | 10 | pass | pass | no | 3 | Unset `BURIED_NOISE`. |
+| jenkins-from-tools | flaky | 11 | pass | pass | no | 2 | `FLAKY_SEED` from the assertion. |
+| jenkins-from-tools | missing_config | 12 | pass | pass | no | 3 | Report and console. No decoy repeated. |
 
-Decision after the six modes: keep the failure bundle. It matched on-demand tools on cause and on the fixes they got right, in fewer calls, and it did not miss compile or config. Baseline stays the control.
+Decision after the six modes: keep the failure bundle when the aim is one call. The later `jenkins-from-tools` rerun matched it on cause and beat it on the `buried_error` fix, in two or three calls. Baseline stays the control. Details are in `findings.md`.
