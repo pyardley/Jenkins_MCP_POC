@@ -3,6 +3,10 @@
     "jenkins": {
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "mcp"]
+    },
+    "jenkins-parts": {
+      "command": "docker",
+      "args": ["compose", "run", "--rm", "-T", "mcp-parts"]
     }
   }
 }

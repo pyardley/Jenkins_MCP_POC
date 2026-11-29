@@ -71,15 +71,22 @@ Create `.mcp.json` in the repo folder:
       "type": "stdio",
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "mcp"]
+    },
+    "jenkins-parts": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["compose", "run", "--rm", "-T", "mcp-parts"]
     }
   }
 }
 ```
 
+`jenkins` is the failure bundle. `jenkins-parts` is `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. It does not include `get_failure_bundle`. Approve both servers in `/mcp`. The `jenkins-from-tools` skill uses `jenkins-parts` and answers in the same form as `jenkins-failure-bundle`.
+
 Open this folder in VS Code and start Claude Code.
 
 1. Accept the trust prompt for the folder.
-2. In chat, run `/mcp` and approve `jenkins`.
+2. In chat, run `/mcp` and approve `jenkins` and `jenkins-parts`.
 3. Start a new chat.
 4. Run `/skills` and check that `jenkins-failure-bundle` is listed.
 

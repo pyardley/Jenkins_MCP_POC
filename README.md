@@ -76,10 +76,11 @@ The top of the file has `result`, `failure_mode`, `runtime_flags`, and `failing_
 
 ## Connect chat
 
-`.cursor/mcp.json` starts the server with:
+`.cursor/mcp.json` starts two servers. `jenkins` is the failure bundle. `jenkins-parts` is the separate tools, and it does not expose `get_failure_bundle`.
 
 ```text
 docker compose run --rm -T mcp
+docker compose run --rm -T mcp-parts
 ```
 
 `-T` keeps stdio attached without a TTY, which the protocol needs. Open this repo in Cursor so Compose runs from the project directory. Jenkins must be up. The MCP command waits until it is healthy.

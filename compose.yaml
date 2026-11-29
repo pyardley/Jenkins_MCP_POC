@@ -77,5 +77,31 @@ services:
       - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
       - ./sample-app/scripts/redact.py:/app/redact.py:ro
 
+  mcp-parts:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: mcp-server/Dockerfile
+    image: jenkins-mcp-poc-mcp
+    stdin_open: true
+    tty: false
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      MCP_TOOLS: parts
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USER: mcp-reader
+      JENKINS_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./mcp-server/server.py:/app/server.py:ro
+      - ./mcp-server/jenkins_client.py:/app/jenkins_client.py:ro
+      - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
+      - ./sample-app/scripts/redact.py:/app/redact.py:ro
+    entrypoint: ["python", "-u", "/app/server.py"]
+
 volumes:
   jenkins_home:
